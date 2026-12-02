@@ -104,7 +104,7 @@ node run
 To import a cables patch (e.g. a backup or a patch created in [cables standalone](https://cables.gl/standalone)) run:
 
 ```shell
-cables import -d patch_export
+cables import -p patch_export
 ```
 
 **IMPORTANT:** In this example `./patch_export/` needs a file ending in `.cables` as you would get from an export with `--type patch`.
@@ -137,6 +137,34 @@ Additional options to configure your upload are available via:
 
 ```shell
 cables upload --help
+```
+
+### Build
+
+To build an exported patch (`cables export -t patch --buildable`) locally, run in its folder or pass the folder:
+
+```shell
+cables build ./patch
+```
+
+This installs the dependencies into `build/` with `npm install`.
+The finshed patch goes into `build/export/<type>`. The options are the same as for `cables export`,
+options that are not given are taken from `build/webpack.config.js`:
+
+```shell
+cables build ./patch -t headless --minify false --flat
+```
+
+To build into another folder use `-d`, `--clean` removes that folder before building:
+
+```shell
+cables build ./patch -d ./dist --clean
+```
+
+Additional options are available via:
+
+```shell
+cables build --help
 ```
 
 ## Usage as a module

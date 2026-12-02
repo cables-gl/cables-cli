@@ -46,8 +46,7 @@ import { Cables } from "../index.js";
 /**
  * @abstract
  */
-export class CablesModule
-{
+export class CablesModule {
     static CONFIG_FILENAME = ".cablesrc";
     static CABLES_EXPORT_FILE_ENDING = ".cables";
 
@@ -66,8 +65,7 @@ export class CablesModule
      *
      * @param {boolean} [runningAsCli=false] are we running via cli or form a library, usually set automatically via context
      */
-    constructor(runningAsCli = false)
-    {
+    constructor(runningAsCli = false) {
         this._cli = runningAsCli;
         this.log = new Logger({ "silent": !this._cli });
         this._baseUrl = CablesModule.CABLES_URL;
@@ -139,6 +137,10 @@ export class CablesModule
             },
 
         ];
+    }
+
+    get cliOptions() {
+        return this._cliOptions;
     }
 
     /**

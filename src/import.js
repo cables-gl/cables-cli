@@ -2,6 +2,7 @@ import path from "path";
 import fs from "fs";
 import archiver from "archiver";
 import { CablesModule } from "./module.js";
+import { UsageError } from "./usage_error.js";
 import { HttpError } from "./http_error.js";
 import { ApiError } from "./api_error.js";
 import { Cables } from "../index.js";
@@ -18,14 +19,15 @@ import { RuntimeError } from "./runtime_error.js";
 
 /**
  * @typedef {object} ImportOptionsData
- * @property {string} patch
+ * @property {string} [patch] folder with the patch to be imported
  * @property {boolean|null} [dev=false]
  * @property {boolean|null} [convert=false]
- * @property {string} dir
+ * @property {string} [dir] same as patch
  */
 export class CablesImport extends CablesModule
 {
     static MODULE_OPTION_CONVERT_OPS = "convert";
+    static MODULE_OPTION_PATCH = "patch";
     static MODULE_OPTION_PATCH_DIR = "dir";
 
     constructor(runningAsCli = false)
@@ -38,12 +40,19 @@ export class CablesImport extends CablesModule
          */
         this._cliOptions = [
             {
+                "name": CablesImport.MODULE_OPTION_PATCH,
+                "alias": "p",
+                "description": "Folder with the patch to be imported",
+                "type": String,
+                "typeLabel": "{underline dir}",
+            },
+            {
                 "name": CablesImport.MODULE_OPTION_PATCH_DIR,
                 "alias": "d",
                 "description": "Folder with the patch to be imported",
                 "type": String,
                 "typeLabel": "{underline dir}",
-                "required": true,
+                "hidden": true
             },
             {
                 "name": CablesImport.MODULE_OPTION_CONVERT_OPS,
@@ -62,7 +71,8 @@ export class CablesImport extends CablesModule
     async runCommand()
     {
         const zipFile = "./patch.zip";
-        const patchDir = this.getModuleOption(CablesImport.MODULE_OPTION_PATCH_DIR);
+        const patchDir = this.getModuleOption(CablesImport.MODULE_OPTION_PATCH) || this.getModuleOption(CablesImport.MODULE_OPTION_PATCH_DIR);
+        if (!patchDir) throw new UsageError("MISSING: Folder with the patch to be imported, use " + (this._cli ? "--" : "") + CablesImport.MODULE_OPTION_PATCH);
         await this._createPatchZip(patchDir, zipFile);
         const result = await this._uploadZip(zipFile);
         fs.unlinkSync(zipFile);
@@ -91,7 +101,7 @@ export class CablesImport extends CablesModule
      */
     getCliExample()
     {
-        return "cables import -d ./patchexport/"
+        return "cables import -p ./patchexport/"
     }
 
     /**

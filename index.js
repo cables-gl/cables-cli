@@ -6,6 +6,7 @@ import commandLineArgs from "command-line-args";
 import { CablesExport } from "./src/export.js";
 import { CablesImport } from "./src/import.js";
 import { CablesUpload } from "./src/upload.js";
+import { CablesBuild } from "./src/build.js";
 import { CablesModule } from "./src/module.js";
 import { UsageError } from "./src/usage_error.js";
 
@@ -33,6 +34,7 @@ export class Cables extends CablesModule
     static COMMAND_NAME_EXPORT = "export";
     static COMMAND_NAME_IMPORT = "import";
     static COMMAND_NAME_UPLOAD = "upload";
+    static COMMAND_NAME_BUILD = "build";
 
     /**
      *
@@ -53,6 +55,11 @@ export class Cables extends CablesModule
             "name": Cables.COMMAND_NAME_UPLOAD,
             "description": "Upload assets to patches on " + CablesModule.CABLES_URL.hostname,
             "class": CablesUpload,
+        },
+        {
+            "name": Cables.COMMAND_NAME_BUILD,
+            "description": "Build a patch export locally",
+            "class": CablesBuild,
         },
     ];
 
@@ -186,6 +193,18 @@ export class Cables extends CablesModule
         return this.run(options);
     }
 
+    /**
+     * build patch export
+     *
+     * @param {import("./src/build.js").BuildModuleOptions} [options]
+     * @returns {Promise<import("./src/module.js").ModuleRunResult>}
+     */
+    async build(options = {})
+    {
+        options.command = Cables.COMMAND_NAME_BUILD;
+        return this.run(options);
+    }
+
 }
 
 if (runningAsCli)
@@ -207,14 +226,12 @@ if (runningAsCli)
         const help = cli.getModuleOption(Cables.MODULE_OPTION_HELP);
         const noCommand = e instanceof UsageError && !cli.getModuleOption(Cables.MODULE_OPTION_COMMAND);
         if (help) return;
-        if (!noCommand)
-        {
-            let message = e.toString();
-            if (e.cause && e.cause.code) message += " " + e.cause.code;
-            cli.log.error(message);
-        }
-        cli.log.error("FAILED");
         process.exitCode = 1;
+        if (noCommand) return;
+        let message = e.toString();
+        if (e.cause && e.cause.code) message += " " + e.cause.code;
+        cli.log.error(message);
+        cli.log.error("FAILED");
 
     });
 }
