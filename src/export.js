@@ -51,6 +51,7 @@ export class CablesExport extends CablesModule
     static MODULE_OPTION_BUILDABLE = "buildable";
     static MODULE_OPTION_CLEAN = "clean";
 
+
     constructor(runningAsCli = false)
     {
         super(runningAsCli);
@@ -269,7 +270,7 @@ export class CablesExport extends CablesModule
                 "method": "GET",
                 "headers": { "apikey": this.getApiKey() },
             };
-            if (this._cli && process.stdout.isTTY) this._startSpinner();
+            this._startSpinner();
             try
             {
                 this._logStep("exporting", "requesting export from", url.href, "...");
@@ -431,45 +432,6 @@ export class CablesExport extends CablesModule
             url.searchParams.set("assets", this.getModuleOption(CablesExport.MODULE_OPTION_ASSET_EXPORT));
         }
         return url;
-    }
-
-    _startSpinner()
-    {
-        const frames = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
-        let frame = 0;
-        this._spinnerLabel = "";
-        this._onSigint = () =>
-        {
-            this._stopSpinner();
-            process.exit(130);
-        };
-        process.once("SIGINT", this._onSigint);
-        process.stdout.write("\x1b[?25l");
-        this._spinner = setInterval(() =>
-        {
-            process.stdout.write("\r\x1b[K" + frames[frame++ % frames.length] + " " + this._spinnerLabel + "...");
-        }, 80);
-    }
-
-    _stopSpinner()
-    {
-        if (!this._spinner) return;
-        clearInterval(this._spinner);
-        this._spinner = null;
-        process.removeListener("SIGINT", this._onSigint);
-        process.stdout.write("\r\x1b[K\x1b[?25h");
-    }
-
-    /**
-     * log a line above the spinner and change the spinner text
-     * @param {String|null} label
-     * @param {...any} args
-     */
-    _logStep(label, ...args)
-    {
-        if (this._spinner) process.stdout.write("\r\x1b[K");
-        if (label) this._spinnerLabel = label;
-        this.log.info(...args);
     }
 
     async _downloadZip(downloadUrl)

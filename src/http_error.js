@@ -33,9 +33,7 @@ export class HttpError extends Error
         case 200:
             break;
         default:
-            errMessage = "invalid response\n";
-            errMessage += "code: " + this.response.status + "\n";
-            errMessage += "body: " + this.response.body;
+            errMessage = "invalid response (http code " + this.response.status + ")";
             break;
         }
 

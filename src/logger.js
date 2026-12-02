@@ -227,7 +227,14 @@ export class Logger
             }
             break;
         case "warn":
-            console.warn(...args);
+            if (process.stderr.isTTY && !process.env.NO_COLOR)
+            {
+                console.warn(...args.map((arg) => { return typeof arg === "string" ? "\x1b[33m" + arg + "\x1b[0m" : arg; }));
+            }
+            else
+            {
+                console.warn(...args);
+            }
             break;
         case "info":
             console.info(...args);

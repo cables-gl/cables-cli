@@ -79,6 +79,8 @@ export class CablesModule
 
         this._moduleOptions = {};
         this._commandUsage = {};
+        this._spinner = null;
+        this._spinnerLabel = "";
 
         /**
          * @type Array<CliOptionDefinition>
@@ -368,7 +370,7 @@ export class CablesModule
         if (moduleOptions[CablesModule.MODULE_OPTION_VERSION])
         {
             const packageJson = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url)).toString());
-            this.log.info(packageJson.version);
+            this.log.info("cables-cli v" + packageJson.version);
             return;
         }
 
@@ -410,6 +412,39 @@ export class CablesModule
         }
     }
 
+    _startSpinner()
+    {
+        if (!this._cli || !process.stdout.isTTY) return;
+        const frames = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+        let frame = 0;
+        this._spinnerLabel = "";
+        process.stdout.write("\x1b[?25l");
+        this._spinner = setInterval(() =>
+        {
+            process.stdout.write("\r\x1b[K" + frames[frame++ % frames.length] + " " + this._spinnerLabel + "...");
+        }, 80);
+    }
+
+    _stopSpinner()
+    {
+        if (!this._spinner) return;
+        clearInterval(this._spinner);
+        this._spinner = null;
+        process.stdout.write("\r\x1b[K\x1b[?25h");
+    }
+
+    /**
+     *
+     * @param {String|null} label
+     * @param {...any} args
+     */
+    _logStep(label, ...args)
+    {
+        if (this._spinner) process.stdout.write("\r\x1b[K");
+        if (label) this._spinnerLabel = label;
+        this.log.info(...args);
+    }
+
     /**
      * initialize and validate options, then run the cables module
      * @param {ModuleOptions} options
@@ -417,6 +452,15 @@ export class CablesModule
      */
     async run(options = {})
     {
+        if (this._cli && this.getCommandName() !== "")
+        {
+            process.once("SIGINT", () =>
+            {
+                this._stopSpinner();
+                this.log.warn("CANCELED");
+                process.exit(130);
+            });
+        }
         await this.initModule(options);
         if (this.getModuleOption(CablesModule.MODULE_OPTION_VERSION) || this.getModuleOption(CablesModule.MODULE_OPTION_HELP)) return this.getResult();
         return this.runCommand();
@@ -600,9 +644,7 @@ export class CablesModule
                 errMessage = "Unknown server-error, maybe try again...";
                 break;
             default:
-                errMessage = "Invalid response:";
-                errMessage += "code: " + responseStatus + "\n";
-                errMessage += "body: " + errorText;
+                errMessage = "Invalid response (http code " + responseStatus + ")";
                 break;
             }
             return errMessage;

@@ -2,6 +2,7 @@
 import { pathToFileURL } from "node:url";
 import process from "node:process";
 import fs from "fs";
+import commandLineArgs from "command-line-args";
 import { CablesExport } from "./src/export.js";
 import { CablesImport } from "./src/import.js";
 import { CablesUpload } from "./src/upload.js";
@@ -190,6 +191,12 @@ export class Cables extends CablesModule
 if (runningAsCli)
 {
     const cli = new Cables(runningAsCli);
+    const versionArgs = commandLineArgs([{ "name": Cables.MODULE_OPTION_VERSION, "alias": "v", "type": Boolean }], { "partial": true });
+    if (!versionArgs[Cables.MODULE_OPTION_VERSION])
+    {
+        const packageJson = JSON.parse(fs.readFileSync(new URL("./package.json", import.meta.url)).toString());
+        cli.log.info("cables-cli v" + packageJson.version);
+    }
     cli.run().then(() =>
     {
         const ranModule = cli._commandModule || cli;
@@ -206,6 +213,7 @@ if (runningAsCli)
             if (e.cause && e.cause.code) message += " " + e.cause.code;
             cli.log.error(message);
         }
+        cli.log.error("FAILED");
         process.exitCode = 1;
 
     });
